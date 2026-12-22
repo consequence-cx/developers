@@ -497,6 +497,23 @@
         "required": [
           "questionnaire"
         ],
+        "anyOf": [
+          {
+            "required": [
+              "score"
+            ]
+          },
+          {
+            "required": [
+              "answers"
+            ]
+          },
+          {
+            "required": [
+              "comment"
+            ]
+          }
+        ],
         "description": "At least one of `score`, `answers` or `comment` is required.",
         "properties": {
           "questionnaire": {
