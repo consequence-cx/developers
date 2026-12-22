@@ -1,0 +1,86 @@
+---
+title: Import customers
+description: Create and update customer records with POST /contacts
+---
+
+Use `POST /v1/contacts` when your CRM, ERP, commerce platform or internal database needs to create or update a customer in Consequence.
+
+## Endpoint
+
+```http
+POST https://api.consequence.cx/v1/contacts
+```
+
+Required scope: `customers_write`
+
+## Example
+
+```bash
+curl -X POST https://api.consequence.cx/v1/contacts \
+  -H "Content-Type: application/json" \
+  -H "X-Access-Key: ak_replace_me" \
+  -H "Authorization: Bearer at_replace_me" \
+  -d '{
+    "firstName": "Ana",
+    "middleName": "Maria",
+    "lastName": "Silva",
+    "email": "ana@example.com",
+    "phone": "+55 11 99999-0000",
+    "document": "12345678900",
+    "documentType": "cpf",
+    "companyName": "Example Co.",
+    "position": "Operations Manager"
+  }'
+```
+
+## Fields
+
+| Field | Required | Notes |
+|---|---:|---|
+| `firstName` | Yes | Customer first name |
+| `email` | Conditional | Required when `document` is absent |
+| `document` | Conditional | Required when `email` is absent; masks/punctuation are normalized |
+| `documentType` | No | Helps distinguish document types with the same number |
+| `phone` | No | Added as a contact channel without removing existing phones |
+| `middleName`, `lastName` | No | Name parts |
+| `companyName`, `position` | No | Business context shown in the dashboard |
+
+## Upsert behavior
+
+Consequence matches customers in this order:
+
+1. document plus document type;
+2. document without a type when appropriate;
+3. primary or secondary email.
+
+If a match is found, the customer is updated. Otherwise a new customer is created.
+
+Important behavior:
+
+- omitted fields do not erase existing values;
+- a new email can become the primary contact address;
+- existing secondary emails and phones are preserved;
+- anonymized customers are not re-identified by imports;
+- an email-only match does not merge records when the stored document belongs to a different person.
+
+## Response
+
+Created:
+
+```json
+{
+  "customer": "cus_abc123",
+  "updated": false
+}
+```
+
+Matched or updated:
+
+```json
+{
+  "customer": "cus_abc123",
+  "updated": true
+}
+```
+
+Use the returned `cus_…` identifier when referencing the customer in later API calls.

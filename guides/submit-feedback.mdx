@@ -1,0 +1,92 @@
+---
+title: Submit feedback
+description: Send scores, comments and answers with POST /feedback
+---
+
+Use `POST /v1/feedback` when your own system needs to submit a response to a published questionnaire.
+
+For server-to-server integrations, authenticate with an API key and use channel `api`. Browser widgets and hosted survey links can use the same endpoint through their public questionnaire flow, but that is separate from the server integration contract.
+
+## Endpoint
+
+```http
+POST https://api.consequence.cx/v1/feedback
+```
+
+Required scope for server-to-server calls: `feedback_write`
+
+## Example
+
+```bash
+curl -X POST https://api.consequence.cx/v1/feedback \
+  -H "Content-Type: application/json" \
+  -H "X-Access-Key: ak_replace_me" \
+  -H "Authorization: Bearer at_replace_me" \
+  -d '{
+    "questionnaire": "que_abc123",
+    "score": 9,
+    "comment": "Delivery was fast and support was great.",
+    "customer": "cus_abc123",
+    "channel": "api",
+    "metadata": {
+      "source": "partner-integration",
+      "externalRef": "response-12345"
+    }
+  }'
+```
+
+## Required fields
+
+`questionnaire` is always required and must be the public `que_…` identifier of a published questionnaire.
+
+At least one response payload field is required:
+
+- `score`;
+- `answers`;
+- `comment`.
+
+## Score ranges
+
+The valid range depends on the questionnaire metric:
+
+| Metric | Range |
+|---|---|
+| NPS | `0` to `10` |
+| CSAT | `1` to `5` |
+| CES | `1` to `7` |
+| Custom | `0` to `10` by default |
+
+Scores must be integers.
+
+## Customer attribution
+
+Use a customer `cus_…` identifier returned by `POST /contacts` when the response belongs to a known customer.
+
+Anonymous questionnaires never persist customer attribution, even if a customer is supplied.
+
+## Frequency control and idempotency
+
+Questionnaires can define a cooldown period. If the same customer or visitor answers again inside that window, Consequence accepts the request without creating a duplicate response.
+
+When completing an existing invite or in-flight response with `response`, an already answered response is idempotent: submitting it again returns success without creating another record.
+
+## Responses
+
+Created response:
+
+```json
+{
+  "ok": true,
+  "nanoid": "fbk_abc123"
+}
+```
+
+A response accepted by cooldown/deduplication can return only:
+
+```json
+{
+  "ok": true
+}
+```
+
+Treat both as successful acceptance; do not assume every successful response creates a new row.

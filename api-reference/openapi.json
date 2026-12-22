@@ -1,194 +1,616 @@
 {
   "openapi": "3.0.1",
   "info": {
-    "title": "OpenAPI Plant Store",
-    "description": "A sample API that uses a plant store as an example to demonstrate features in the OpenAPI specification",
-    "license": {
-      "name": "MIT"
-    },
-    "version": "1.0.0"
+    "title": "Consequence API",
+    "description": "Public beta API for customer ingestion, event-triggered surveys and programmatic feedback submission.",
+    "version": "1.0.0-beta"
   },
   "servers": [
     {
-      "url": "http://sandbox.mintlify.com"
+      "url": "https://api.consequence.cx/v1"
     }
   ],
   "security": [
     {
-      "bearerAuth": []
+      "AccessKey": [],
+      "BearerAuth": []
     }
   ],
   "paths": {
-    "/plants": {
-      "get": {
-        "description": "Returns all plants from the system that the user has access to",
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "description": "The maximum number of results to return",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Plant response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Plant"
+    "/contacts": {
+      "post": {
+        "operationId": "createOrUpdateContact",
+        "summary": "Create or update a customer",
+        "description": "Upserts a customer inside the authenticated tenant. Matching uses document first, then email. Requires the `customers_write` scope.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerInput"
+              },
+              "examples": {
+                "customer": {
+                  "value": {
+                    "firstName": "Ana",
+                    "middleName": "Maria",
+                    "lastName": "Silva",
+                    "email": "ana@example.com",
+                    "phone": "+55 11 99999-0000",
+                    "document": "12345678900",
+                    "documentType": "cpf",
+                    "companyName": "Example Co.",
+                    "position": "Operations Manager"
                   }
                 }
               }
             }
-          },
-          "400": {
-            "description": "Unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
           }
-        }
-      },
-      "post": {
-        "description": "Creates a new plant in the store",
-        "requestBody": {
-          "description": "Plant to add to the store",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewPlant"
-              }
-            }
-          },
-          "required": true
         },
         "responses": {
           "200": {
-            "description": "plant response",
+            "description": "Existing customer matched or updated",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Plant"
+                  "$ref": "#/components/schemas/ContactResponse"
+                },
+                "example": {
+                  "customer": "cus_abc123",
+                  "updated": true
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Customer created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactResponse"
+                },
+                "example": {
+                  "customer": "cus_abc123",
+                  "updated": false
                 }
               }
             }
           },
           "400": {
-            "description": "unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           }
         }
       }
     },
-    "/plants/{id}": {
-      "delete": {
-        "description": "Deletes a single plant based on the ID supplied",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "ID of plant to delete",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Plant deleted",
-            "content": {}
-          },
-          "400": {
-            "description": "unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
+    "/events": {
+      "post": {
+        "operationId": "createEvent",
+        "summary": "Create a customer event and trigger campaigns",
+        "description": "Stores a business event in the customer timeline and dispatches invites for active campaigns whose trigger matches the event name. Requires the `events_write` scope. Event `manual` is reserved.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventInput"
+              },
+              "examples": {
+                "orderDelivered": {
+                  "value": {
+                    "event": "order_delivered",
+                    "customer": {
+                      "firstName": "Ana",
+                      "lastName": "Silva",
+                      "email": "ana@example.com"
+                    },
+                    "meta": {
+                      "source": "shopify",
+                      "externalRef": "order-12345",
+                      "label": "Order delivered",
+                      "occurredAt": "2026-12-22T18:00:00.000Z",
+                      "data": {
+                        "orderId": "12345",
+                        "total": 249.9
+                      }
+                    }
+                  }
                 }
               }
             }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event processed; inspect `results` for per-campaign delivery state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "event": "order_delivered",
+                  "customer": "cus_abc123",
+                  "results": [
+                    {
+                      "campaign": "cmp_abc123",
+                      "result": "sent"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/feedback": {
+      "post": {
+        "operationId": "submitFeedback",
+        "summary": "Submit feedback",
+        "description": "Submits a score, comment or structured answers for a published questionnaire. Server-to-server callers must authenticate with a key that has the `feedback_write` scope and normally use channel `api`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackInput"
+              },
+              "examples": {
+                "scoreAndComment": {
+                  "value": {
+                    "questionnaire": "que_abc123",
+                    "score": 9,
+                    "comment": "Delivery was fast and support was great.",
+                    "customer": "cus_abc123",
+                    "channel": "api",
+                    "metadata": {
+                      "source": "partner-integration",
+                      "externalRef": "response-12345"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Feedback accepted, an in-flight response was completed, or deduplication accepted the request without creating another response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "nanoid": "fbk_abc123"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Feedback created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "nanoid": "fbk_abc123"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
           }
         }
       }
     }
   },
   "components": {
+    "securitySchemes": {
+      "AccessKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Access-Key",
+        "description": "Public key identifier starting with `ak_`."
+      },
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Secret access token starting with `at_`. Send as `Authorization: Bearer at_...`."
+      }
+    },
     "schemas": {
-      "Plant": {
-        "required": [
-          "name"
-        ],
+      "CustomerInput": {
         "type": "object",
+        "required": [
+          "firstName"
+        ],
+        "description": "`email` or `document` is required in addition to `firstName`.",
         "properties": {
-          "name": {
-            "description": "The name of the plant",
+          "firstName": {
             "type": "string"
           },
-          "tag": {
-            "description": "Tag to specify the type",
+          "middleName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string",
+            "description": "Document number; punctuation/masks are normalized before matching."
+          },
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "cpf",
+              "cnpj",
+              "rg",
+              "passport",
+              "other"
+            ]
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "position": {
             "type": "string"
           }
         }
       },
-      "NewPlant": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Plant"
+      "ContactResponse": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "example": "cus_abc123"
           },
-          {
-            "required": [
-              "id"
-            ],
+          "updated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EventCustomer": {
+        "type": "object",
+        "description": "Customer identity. `email` or `document` is required. `firstName` is recommended for new customers.",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "middleName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string"
+          },
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "cpf",
+              "cnpj",
+              "rg",
+              "passport",
+              "other"
+            ]
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string"
+          }
+        }
+      },
+      "EventInput": {
+        "type": "object",
+        "required": [
+          "event",
+          "customer"
+        ],
+        "properties": {
+          "event": {
+            "type": "string",
+            "example": "order_delivered"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/EventCustomer"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Optional invite email subject override."
+          },
+          "body": {
+            "type": "string",
+            "description": "Optional invite email body override."
+          },
+          "template": {
+            "type": "string",
+            "description": "Optional active communication template identifier (`tpl_…`). Explicit subject/body fields win over the template."
+          },
+          "meta": {
             "type": "object",
             "properties": {
-              "id": {
-                "description": "Identification number of the plant",
-                "type": "integer",
-                "format": "int64"
+              "source": {
+                "type": "string",
+                "example": "shopify"
+              },
+              "externalRef": {
+                "type": "string",
+                "example": "order-12345"
+              },
+              "label": {
+                "type": "string",
+                "example": "Order delivered"
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": true
               }
             }
           }
-        ]
+        }
+      },
+      "CampaignResult": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "type": "string",
+            "example": "cmp_abc123"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "skipped",
+              "failed",
+              "error"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "EventResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "event": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string",
+            "example": "cus_abc123"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignResult"
+            }
+          }
+        }
+      },
+      "FeedbackCustomerObject": {
+        "type": "object",
+        "description": "Embedded customer identity. Use only when you cannot import/reference the customer first; `email` or `document` is required for attribution.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "document": {
+            "type": "string"
+          },
+          "extra": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "FeedbackInput": {
+        "type": "object",
+        "required": [
+          "questionnaire"
+        ],
+        "description": "At least one of `score`, `answers` or `comment` is required.",
+        "properties": {
+          "questionnaire": {
+            "type": "string",
+            "example": "que_abc123"
+          },
+          "campaign": {
+            "type": "string",
+            "example": "cmp_abc123"
+          },
+          "response": {
+            "type": "string",
+            "description": "Existing in-flight response identifier (`fbk_…`) to complete idempotently.",
+            "example": "fbk_abc123"
+          },
+          "session": {
+            "type": "string",
+            "description": "Survey session identifier (`ss_…`) opened through the hosted survey flow.",
+            "example": "ss_abc123"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "customer": {
+            "oneOf": [
+              {
+                "type": "string",
+                "example": "cus_abc123"
+              },
+              {
+                "$ref": "#/components/schemas/FeedbackCustomerObject"
+              }
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "link",
+              "email",
+              "widget",
+              "api",
+              "qr"
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "FeedbackResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "nanoid": {
+            "type": "string",
+            "example": "fbk_abc123"
+          }
+        }
       },
       "Error": {
-        "required": [
-          "error",
-          "message"
-        ],
         "type": "object",
         "properties": {
           "error": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "message": {
             "type": "string"
           }
         }
       }
     },
-    "securitySchemes": {
-      "bearerAuth": {
-        "type": "http",
-        "scheme": "bearer"
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid request body or field value",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid API credentials",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Credential scope, tenant or origin is not allowed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Referenced resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Resource cannot be changed from its current state",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Gone": {
+        "description": "Resource window has ended",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       }
     }
   }

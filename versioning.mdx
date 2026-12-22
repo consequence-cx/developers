@@ -1,0 +1,26 @@
+---
+title: Versioning and beta status
+description: How the Consequence API is versioned while the public surface expands
+---
+
+The API is served under `/v1`.
+
+## Beta surface
+
+The documented write endpoints are the initial public beta surface:
+
+- `POST /contacts`
+- `POST /events`
+- `POST /feedback`
+
+Other `/v1` routes may exist for first-party product surfaces, widgets, surveys, cron jobs or internal operations. Unless they are documented here, they are not part of the supported public API contract.
+
+## Compatibility
+
+During beta, Consequence aims to avoid breaking changes to documented endpoints. If a breaking change becomes necessary, it will be introduced behind a new versioned path or communicated through the changelog before enforcement.
+
+Additive changes — new optional fields, new endpoints, new webhook event types or new values in metadata — do not require a new API version. Integrations should ignore unknown JSON fields.
+
+## Changelog
+
+A public changelog will be added to this Developer Center as the API surface grows.
