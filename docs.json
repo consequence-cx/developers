@@ -17,16 +17,12 @@
       {
         "label": "Support",
         "href": "mailto:support@consequence.cx"
-      },
-      {
-        "label": "Help Center",
-        "href": "https://consequence.cx/pt-br/help"
       }
     ],
     "primary": {
       "type": "button",
       "label": "Dashboard",
-      "href": "https://dash.consequence.cx/settings/developers"
+      "href": "https://dash.consequence.cx"
     }
   },
   "footer": {
