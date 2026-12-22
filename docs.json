@@ -1,10 +1,11 @@
 {
+  "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Consequence Developer Center",
   "colors": {
-    "primary": "#0D9373",
-    "light": "#07C983",
-    "dark": "#0D9373"
+    "primary": "#38C172",
+    "light": "#38C172",
+    "dark": "#1F9D55"
   },
   "favicon": "/favicon.svg",
   "logo": {
@@ -15,63 +16,46 @@
     "links": [
       {
         "label": "Support",
-        "href": "mailto:hi@mintlify.com"
+        "href": "mailto:support@consequence.cx"
       }
     ],
     "primary": {
       "type": "button",
       "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
+      "href": "https://dash.consequence.cx/account/signin"
     }
   },
   "footer": {
     "socials": {
-      "twitter": "https://twitter.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://www.linkedin.com/company/mintsearch"
+      "github": "https://github.com/consequence-cx"
     }
   },
   "navigation": {
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "icon": "book-open-cover",
-          "href": "https://mintlify.com/docs"
-        },
-        {
-          "anchor": "Community",
-          "icon": "slack",
-          "href": "https://mintlify.com/community"
-        },
-        {
-          "anchor": "Blog",
-          "icon": "newspaper",
-          "href": "https://mintlify.com/blog"
-        }
-      ]
-    },
     "tabs": [
       {
-        "tab": "Documentation",
+        "tab": "Guides",
         "groups": [
           {
-            "group": "Get Started",
+            "group": "Get started",
             "pages": [
               "introduction",
               "quickstart",
-              "development"
+              "authentication"
             ]
           },
           {
-            "group": "Essentials",
+            "group": "Use cases",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/settings",
-              "essentials/navigation",
-              "essentials/reusable-snippets"
+              "guides/import-customers",
+              "guides/trigger-surveys",
+              "guides/submit-feedback"
+            ]
+          },
+          {
+            "group": "API behavior",
+            "pages": [
+              "errors",
+              "versioning"
             ]
           }
         ]
@@ -81,16 +65,12 @@
         "groups": [
           {
             "group": "API Documentation",
+            "openapi": "/api-reference/openapi.json",
             "pages": [
-              "api-reference/introduction"
-            ]
-          },
-          {
-            "group": "Endpoint Examples",
-            "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete"
+              "api-reference/introduction",
+              "POST /contacts",
+              "POST /events",
+              "POST /feedback"
             ]
           }
         ]

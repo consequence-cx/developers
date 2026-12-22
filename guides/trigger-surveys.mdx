@@ -1,0 +1,93 @@
+---
+title: Trigger surveys from events
+description: Send business events that start survey campaigns
+---
+
+Use `POST /v1/events` when something happens in another system — an order is delivered, a ticket closes, a subscription renews, an appointment ends — and Consequence should trigger campaigns listening to that event.
+
+## Endpoint
+
+```http
+POST https://api.consequence.cx/v1/events
+```
+
+Required scope: `events_write`
+
+## Example
+
+```bash
+curl -X POST https://api.consequence.cx/v1/events \
+  -H "Content-Type: application/json" \
+  -H "X-Access-Key: ak_replace_me" \
+  -H "Authorization: Bearer at_replace_me" \
+  -d '{
+    "event": "order_delivered",
+    "customer": {
+      "firstName": "Ana",
+      "lastName": "Silva",
+      "email": "ana@example.com",
+      "document": "12345678900",
+      "documentType": "cpf"
+    },
+    "meta": {
+      "source": "shopify",
+      "externalRef": "order-12345",
+      "label": "Order delivered",
+      "occurredAt": "2026-12-22T18:00:00.000Z",
+      "data": {
+        "orderId": "12345",
+        "total": 249.9
+      }
+    }
+  }'
+```
+
+## How matching works
+
+Consequence:
+
+1. upserts the customer inside your tenant;
+2. stores the customer event in the relationship timeline;
+3. finds active campaigns whose trigger exactly matches `event`;
+4. sends one invite per matching campaign, respecting campaign windows and questionnaire state.
+
+The event name `manual` is reserved and cannot be posted through the API.
+
+## Metadata
+
+| Field | Purpose |
+|---|---|
+| `source` | System that generated the event, such as `shopify`, `crm` or `erp` |
+| `externalRef` | Stable occurrence id, such as order, ticket or appointment id |
+| `label` | Human-readable event label |
+| `occurredAt` | ISO timestamp for when the real-world event happened |
+| `data` | Additional structured context kept in the customer timeline |
+
+Use a unique `externalRef` for each real-world occurrence. Replays with the same customer, event type and reference do not duplicate the customer event.
+
+## Response
+
+```json
+{
+  "ok": true,
+  "event": "order_delivered",
+  "customer": "cus_abc123",
+  "results": [
+    {
+      "campaign": "cmp_abc123",
+      "result": "sent"
+    }
+  ]
+}
+```
+
+`results[].result` can be:
+
+| Result | Meaning |
+|---|---|
+| `sent` | Invite was accepted for sending |
+| `skipped` | Campaign was not eligible; `detail` explains why |
+| `failed` | Sending failed in a controlled way; `detail` explains why |
+| `error` | Unexpected failure while dispatching that campaign |
+
+A campaign can be skipped because it has not started, has ended, uses an unpublished or anonymous questionnaire, or the customer was already invited to that campaign.

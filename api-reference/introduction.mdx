@@ -1,33 +1,41 @@
 ---
-title: 'Introduction'
-description: 'Example section for showcasing API endpoints'
+title: API Reference
+description: Consequence public API endpoints and schemas
 ---
 
-<Note>
-  If you're not looking to build API reference documentation, you can delete
-  this section by removing the api-reference folder.
-</Note>
-
-## Welcome
-
-There are two ways to build API documentation: [OpenAPI](https://mintlify.com/docs/api-playground/openapi/setup) and [MDX components](https://mintlify.com/docs/api-playground/mdx/configuration). For the starter kit, we are using the following OpenAPI specification.
+The API reference is generated from the Consequence OpenAPI specification.
 
 <Card
-  title="Plant Store Endpoints"
-  icon="leaf"
-  href="https://github.com/mintlify/starter/blob/main/api-reference/openapi.json"
+  title="OpenAPI specification"
+  icon="code"
+  href="/api-reference/openapi.json"
 >
-  View the OpenAPI specification file
+  View the raw OpenAPI JSON file
 </Card>
+
+## Base URL
+
+```text
+https://api.consequence.cx/v1
+```
 
 ## Authentication
 
-All API endpoints are authenticated using Bearer tokens and picked up from the specification file.
+Server-to-server endpoints require both headers:
 
-```json
-"security": [
-  {
-    "bearerAuth": []
-  }
-]
+```http
+X-Access-Key: ak_...
+Authorization: Bearer at_...
 ```
+
+See [Authentication](/authentication) for scopes, rotation and security guidance.
+
+## Beta scope
+
+This reference currently documents the initial write surface:
+
+- `POST /contacts` — create or update customers;
+- `POST /events` — trigger campaigns from business events;
+- `POST /feedback` — submit feedback programmatically.
+
+Undocumented `/v1` routes used by first-party product surfaces are not part of the supported public API contract.

@@ -1,0 +1,57 @@
+---
+title: Authentication
+description: How Consequence API keys, tokens and scopes work
+---
+
+Authenticated server-to-server requests use two credentials together:
+
+```http
+X-Access-Key: ak_...
+Authorization: Bearer at_...
+```
+
+- `X-Access-Key` identifies which key is being used.
+- `Authorization: Bearer` carries the secret token for that key.
+
+Both are required. A request with only one of them fails with `401`.
+
+## Create and store keys
+
+Create keys in **Settings → Developers** in the dashboard. The plaintext access token is shown only once, when the key is created.
+
+Recommended practices:
+
+- create one key per integration or environment;
+- store tokens in a secret manager;
+- never commit tokens or expose them in frontend code;
+- rotate keys periodically and immediately after any suspected leak.
+
+## Scopes
+
+Scopes limit what a key can do:
+
+| Scope | Allows |
+|---|---|
+| `customers_write` | Create and update customers through `POST /contacts` |
+| `events_write` | Post business events through `POST /events` |
+| `feedback_write` | Submit feedback through `POST /feedback` as a server-to-server caller |
+
+Older keys without scopes may still have legacy full access. New keys should be scoped to the minimum necessary access.
+
+## Rotation
+
+To rotate a key safely:
+
+1. create a new key in **Settings → Developers**;
+2. update the integration to use the new pair;
+3. verify that calls succeed;
+4. deactivate the old key.
+
+A deactivated key cannot be reactivated. If a key is leaked, create a replacement instead of trying to reuse it.
+
+## Common authentication errors
+
+| Status | Meaning | Common cause |
+|---:|---|---|
+| `401` | Invalid or missing API key | Missing header, wrong token or deactivated key |
+| `403` | Authenticated, but not allowed | Key lacks the required scope or belongs to another tenant |

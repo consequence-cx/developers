@@ -1,0 +1,44 @@
+---
+title: Errors and idempotency
+description: Understand API errors and safe retry behavior
+---
+
+## Error format
+
+Errors use a compact JSON object:
+
+```json
+{
+  "error": "firstName is required"
+}
+```
+
+The message is intended for debugging. Integrations should branch on the HTTP status code, not on the exact message text.
+
+## Common status codes
+
+| Status | Meaning |
+|---:|---|
+| `200` | Request succeeded, or an existing/idempotent resource was matched |
+| `201` | Resource was created |
+| `400` | Invalid JSON, missing required field or invalid value |
+| `401` | Missing or invalid API credentials |
+| `403` | Credential scope, tenant or origin is not allowed |
+| `404` | Referenced questionnaire, campaign, template or response was not found |
+| `409` | The response cannot be resumed from its current state |
+| `410` | The campaign window has ended |
+
+## Retries and idempotency
+
+Some operations are naturally idempotent:
+
+- `POST /contacts` upserts by document first, then by email;
+- `POST /events` writes at most one customer event for the same `externalRef`;
+- campaign invites are deduplicated per campaign and customer;
+- completing an already answered feedback response returns success without duplicating it.
+
+Even with these protections, use unique `externalRef` values for real-world occurrences and implement exponential backoff for network or `5xx` failures.
+
+<Warning>
+Do not retry `4xx` responses without changing the request: they normally indicate validation, authentication or authorization problems.
+</Warning>
