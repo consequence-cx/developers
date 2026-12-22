@@ -22,7 +22,7 @@
     "primary": {
       "type": "button",
       "label": "Dashboard",
-      "href": "https://dash.consequence.cx"
+      "href": "https://dash.consequence.cx/account/signin"
     }
   },
   "footer": {
