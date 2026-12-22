@@ -260,6 +260,18 @@
         "required": [
           "firstName"
         ],
+        "anyOf": [
+          {
+            "required": [
+              "email"
+            ]
+          },
+          {
+            "required": [
+              "document"
+            ]
+          }
+        ],
         "description": "`email` or `document` is required in addition to `firstName`.",
         "properties": {
           "firstName": {
@@ -314,6 +326,18 @@
       },
       "EventCustomer": {
         "type": "object",
+        "anyOf": [
+          {
+            "required": [
+              "email"
+            ]
+          },
+          {
+            "required": [
+              "document"
+            ]
+          }
+        ],
         "description": "Customer identity. `email` or `document` is required. `firstName` is recommended for new customers.",
         "properties": {
           "firstName": {
